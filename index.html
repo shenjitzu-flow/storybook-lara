@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poema y Fábula - Lara</title>
+    <style>
+        :root {
+            --bg-body: #F0F2F5;
+            --bg-book: #FFFFFF;
+            --text-main: #333333;
+            --text-muted: #888888;
+            --accent: #4A90E2;
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--bg-body);
+            font-family: 'Helvetica', Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Toolbar Superior */
+        .toolbar {
+            width: 100%;
+            max-width: 1000px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            box-sizing: border-box;
+        }
+
+        .nav-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: rgba(0, 0, 0, 0.05);
+        }
+
+        .btn-audio {
+            background: var(--accent);
+            color: white;
+            font-weight: bold;
+        }
+
+        .btn-audio:hover {
+            background: #357ABD;
+        }
+
+        .page-indicator {
+            font-size: 14px;
+            color: var(--text-muted);
+            font-weight: bold;
+        }
+
+        /* Contenedor del Libro */
+        .book-container {
+            display: flex;
+            width: 95%;
+            max-width: 1000px;
+            height: 80vh;
+            background: var(--bg-book);
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        /* Página Izquierda (Imagen) */
+        .left-page {
+            flex: 1;
+            background-color: #FAFAFA;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            border-right: 1px solid #EAEAEA;
+        }
+
+        .left-page img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            transition: opacity 0.3s ease;
+        }
+
+        /* Página Derecha (Texto) */
+        .right-page {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 40px;
+            position: relative;
+        }
+
+        .header-name {
+            position: absolute;
+            top: 30px;
+            right: 40px;
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            text-align: center;
+            color: var(--text-main);
+        }
+
+        p {
+            font-size: 1.5rem;
+            line-height: 1.6;
+            text-align: center;
+            color: #555;
+            font-family: 'Georgia', serif;
+        }
+
+        /* Transiciones suaves */
+        .fade {
+            opacity: 0;
+        }
+
+        /* Mobile Adjustments */
+        @media (orientation: portrait) {
+            .book-container {
+                flex-direction: column;
+                height: 85vh;
+            }
+
+            .left-page {
+                height: 45%;
+                border-right: none;
+                border-bottom: 1px solid #EAEAEA;
+                padding: 10px;
+            }
+
+            .right-page {
+                height: 55%;
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            p {
+                font-size: 1.2rem;
+            }
+
+            .header-name {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="toolbar">
+        <div class="nav-controls">
+            <button id="btnPrev">◄ Anterior</button>
+            <span class="page-indicator" id="pageIndicator">1 / 6</span>
+            <button id="btnNext">Siguiente ►</button>
+        </div>
+        <button id="btnAudio" class="btn-audio">▶ Escuchar</button>
+    </div>
+
+    <div class="book-container">
+        <div class="left-page">
+            <img id="pageImage" src="" alt="Ilustración">
+        </div>
+        <div class="right-page">
+            <div class="header-name">Lara Real Robles</div>
+            <h1 id="pageTitle"></h1>
+            <p id="pageText"></p>
+        </div>
+    </div>
+
+    <script>
+        // 1. Estructura de Datos (Con Portada y Marcas de Tiempo)
+        const bookData = [
+            {
+                isCover: true,
+                title: "El Zumbido en el Jardín",
+                text: "Poema y Fábula<br><br><b>Lara Real Robles</b>",
+                image: "01_mariposa.jpeg",
+                audio: null,
+                syncTime: 0
+            },
+            {
+                isCover: false,
+                title: "Mariposa del aire",
+                text: "¡Qué hermosa eres!<br>Mariposa del aire,<br>dorada y verde.<br><br>Luz de candil,<br>Mariposa del aire,<br>¡quédate ahí, ahí, ahí!",
+                image: "01_mariposa.jpeg",
+                audio: "poema.mp3",
+                syncTime: 0
+            },
+            {
+                isCover: false,
+                title: "El león y el ratón",
+                text: "Un ratoncito curioso salió de su casa <br>y se puso a saltar en la barriga <br>de un león que estaba dormido.",
+                image: "03_leon_durmiendo.jpeg",
+                audio: "fabula.mp3",
+                syncTime: 0
+            },
+            {
+                isCover: false,
+                title: "El león y el ratón",
+                text: "El león se despertó. Atrapó al ratón con su pata gigante<br>y le dijo que no lo molestara.<br>El ratoncito pidió perdón con voz suave, y el león lo dejó ir.",
+                image: "04_leon_despierto.jpeg",
+                audio: "fabula.mp3",
+                syncTime: 9.92
+            },
+            {
+                isCover: false,
+                title: "El león y el ratón",
+                text: "Tiempo después, el león quedó atrapado<br>en una red de cazadores. No podía salir y pidió ayuda.",
+                image: "05_leon_red.jpeg",
+                audio: "fabula.mp3",
+                syncTime: 23.17
+            },
+            {
+                isCover: false,
+                title: "El león y el ratón",
+                text: "El ratoncito escuchó al león y corrió a ayudarlo.<br>Usó sus dientes para romper la red,<br>poco a poco, hasta que el león quedó libre.",
+                image: "06_raton_red.jpeg",
+                audio: "fabula.mp3",
+                syncTime: 3
+            },
+            {
+                isCover: false,
+                title: "Moraleja",
+                text: "Ningún acto de bondad se queda sin recompensa.<br>Hasta el amigo más pequeño puede ser de gran ayuda.",
+                image: "07_amigos.jpeg",
+                audio: "fabula.mp3",
+                syncTime: 42.8
+            }
+        ];
+
+        // 2. Variables de Estado
+        let currentPage = 0;
+        let audioPlayer = new Audio();
+        let currentAudioFile = null;
+        let isPlaying = false;
+        let isAutoPaging = false;
+
+        const elImage = document.getElementById('pageImage');
+        const elTitle = document.getElementById('pageTitle');
+        const elText = document.getElementById('pageText');
+        const elIndicator = document.getElementById('pageIndicator');
+        const btnPrev = document.getElementById('btnPrev');
+        const btnNext = document.getElementById('btnNext');
+        const btnAudio = document.getElementById('btnAudio');
+
+        // 3. Motor de Renderizado
+        function renderPage(index) {
+            const data = bookData[index];
+            elImage.style.opacity = 0;
+
+            setTimeout(() => {
+                elImage.src = data.image;
+                elTitle.innerHTML = data.isCover ? "" : data.title;
+
+                if (data.isCover) {
+                    elText.innerHTML = `<h1 style="font-size:3rem; margin-bottom:10px;">${data.title}</h1><p>${data.text}</p>`;
+                } else {
+                    elText.innerHTML = data.text;
+                }
+
+                elIndicator.innerText = `${index + 1} / ${bookData.length}`;
+                elImage.style.opacity = 1;
+            }, 150);
+
+            btnPrev.style.visibility = index === 0 ? 'hidden' : 'visible';
+            btnNext.style.visibility = index === bookData.length - 1 ? 'hidden' : 'visible';
+
+            // Gestión Inteligente de Audio
+            if (data.audio === null) {
+                audioPlayer.pause();
+                currentAudioFile = null;
+                btnAudio.style.display = 'none';
+                isPlaying = false;
+            } else {
+                btnAudio.style.display = 'flex';
+                if (currentAudioFile !== data.audio) {
+                    currentAudioFile = data.audio;
+                    audioPlayer.src = currentAudioFile;
+                    if (isPlaying) audioPlayer.play();
+                } else if (!isAutoPaging) {
+                    audioPlayer.currentTime = data.syncTime;
+                }
+            }
+            isAutoPaging = false;
+        }
+
+        // 4. Loop de Sincronización
+        audioPlayer.addEventListener('timeupdate', () => {
+            if (!isPlaying || currentPage === bookData.length - 1) return;
+
+            const nextData = bookData[currentPage + 1];
+
+            if (nextData.audio === currentAudioFile && audioPlayer.currentTime >= nextData.syncTime) {
+                isAutoPaging = true;
+                currentPage++;
+                renderPage(currentPage);
+            }
+        });
+
+        // 5. Evento de fin de track
+        audioPlayer.addEventListener('ended', () => {
+            if (currentPage < bookData.length - 1) {
+                const nextData = bookData[currentPage + 1];
+                if (nextData.audio !== currentAudioFile) {
+                    currentPage++;
+                    renderPage(currentPage);
+                    setTimeout(() => { audioPlayer.play(); isPlaying = true; btnAudio.innerHTML = "⏸ Pausar"; }, 300);
+                    return;
+                }
+            }
+            btnAudio.innerHTML = "▶ Escuchar";
+            isPlaying = false;
+        });
+
+        // 6. Controles (Únicos)
+        btnNext.addEventListener('click', () => {
+            if (currentPage < bookData.length - 1) { currentPage++; renderPage(currentPage); }
+        });
+
+        btnPrev.addEventListener('click', () => {
+            if (currentPage > 0) { currentPage--; renderPage(currentPage); }
+        });
+
+        btnAudio.addEventListener('click', () => {
+            if (isPlaying) {
+                audioPlayer.pause();
+                btnAudio.innerHTML = "▶ Escuchar";
+                isPlaying = false;
+            } else {
+                audioPlayer.play();
+                btnAudio.innerHTML = "⏸ Pausar";
+                isPlaying = true;
+            }
+        });
+
+        // Init
+        renderPage(0);
+    </script>
+</body>
+
+</html>
